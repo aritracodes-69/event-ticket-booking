@@ -31,3 +31,5 @@ async def ensure_indexes(db: AsyncDatabase) -> None:
     await db.users.create_index("email", unique=True)
     await db.events.create_index("event_code", unique=True)
     await db.events.create_index("date")
+    await db.bookings.create_index([("user_id", 1), ("booked_at", -1)])
+    await db.bookings.create_index([("event_id", 1), ("status", 1)])

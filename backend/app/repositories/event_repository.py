@@ -80,3 +80,37 @@ class EventRepository:
             return False
         result = await self._events.delete_one({"_id": ObjectId(event_id)})
         return result.deleted_count == 1
+
+    async def find_many(self, event_ids: list[ObjectId]) -> list[dict]:
+        return await self._events.find({"_id": {"$in": event_ids}}).to_list()
+
+    async def reserve_seats(self, event_id: str, tickets: int, now: datetime) -> dict | None:
+        """Atomically take seats. The seat check, the not-started check and the decrement
+        happen in ONE database operation, so two buyers can never take the same last seat.
+        Returns the updated event, or None if the event is missing, started or lacks seats."""
+        if not ObjectId.is_valid(event_id):
+            return None
+        return await self._events.find_one_and_update(
+            {
+                "_id": ObjectId(event_id),
+                "date": {"$gt": now},
+                "seats_available": {"$gte": tickets},
+            },
+            {"$inc": {"seats_available": -tickets}},
+            return_document=ReturnDocument.AFTER,
+        )
+
+    async def release_seats(self, event_id: str, tickets: int) -> None:
+        if ObjectId.is_valid(event_id):
+            await self._events.update_one(
+                {"_id": ObjectId(event_id)}, {"$inc": {"seats_available": tickets}}
+            )
+
+    async def add_seats(self, event_id: str, seats: int) -> dict | None:
+        if not ObjectId.is_valid(event_id):
+            return None
+        return await self._events.find_one_and_update(
+            {"_id": ObjectId(event_id)},
+            {"$inc": {"seats_available": seats}},
+            return_document=ReturnDocument.AFTER,
+        )

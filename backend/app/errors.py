@@ -39,3 +39,28 @@ class EventCodeAlreadyExistsError(AppError):
 class EventNotFoundError(AppError):
     status_code = 404
     detail = "Event not found"
+
+
+class InsufficientSeatsError(AppError):
+    status_code = 409
+    detail = "Not enough seats available"
+
+
+class EventAlreadyStartedError(AppError):
+    status_code = 409
+    detail = "This event has already started"
+
+
+class EventHasBookingsError(AppError):
+    status_code = 409
+    detail = "Cannot delete an event that has confirmed bookings"
+
+
+class BookingNotFoundError(AppError):
+    status_code = 404
+    detail = "Booking not found"
+
+
+class BookingAlreadyCancelledError(AppError):
+    status_code = 409
+    detail = "This booking has already been cancelled"

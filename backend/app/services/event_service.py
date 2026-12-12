@@ -1,16 +1,18 @@
-"""Event business rules: unique codes, upcoming-only listings, partial updates."""
+"""Event business rules: unique codes, upcoming-only listings, partial updates, seats."""
 from datetime import datetime, timezone
 
 from pymongo.errors import DuplicateKeyError
 
-from app.errors import EventCodeAlreadyExistsError, EventNotFoundError
+from app.errors import EventCodeAlreadyExistsError, EventHasBookingsError, EventNotFoundError
+from app.repositories.booking_repository import BookingRepository
 from app.repositories.event_repository import EventRepository
 from app.schemas.event import EventCreate, EventFilters, EventUpdate
 
 
 class EventService:
-    def __init__(self, events: EventRepository):
+    def __init__(self, events: EventRepository, bookings: BookingRepository):
         self._events = events
+        self._bookings = bookings
 
     async def create(self, data: EventCreate) -> dict:
         if await self._events.find_by_code(data.event_code):
@@ -51,6 +53,15 @@ class EventService:
             raise EventNotFoundError()
         return updated
 
+    async def add_seats(self, event_id: str, seats: int) -> dict:
+        updated = await self._events.add_seats(event_id, seats)
+        if updated is None:
+            raise EventNotFoundError()
+        return updated
+
     async def delete(self, event_id: str) -> None:
+        await self.get(event_id)
+        if await self._bookings.has_confirmed_for_event(event_id):
+            raise EventHasBookingsError()
         if not await self._events.delete(event_id):
             raise EventNotFoundError()

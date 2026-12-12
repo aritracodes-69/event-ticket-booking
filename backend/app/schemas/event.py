@@ -146,3 +146,9 @@ class EventOut(BaseModel):
             price=doc["price"],
             seats_available=doc["seats_available"],
         )
+
+
+class AddSeatsRequest(BaseModel):
+    # strict: only real JSON integers ("10", 10.0 and true are rejected).
+    # The upper bound keeps values sane and inside BSON's int64 range.
+    seats: int = Field(strict=True, ge=1, le=1_000_000)

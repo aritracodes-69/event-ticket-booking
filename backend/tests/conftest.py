@@ -20,7 +20,7 @@ ADMIN_PASSWORD = "adminpass123"
 
 @pytest_asyncio.fixture
 async def db():
-    mongo = AsyncMongoClient(TEST_MONGO_URI, tz_aware=True)
+    mongo = AsyncMongoClient(TEST_MONGO_URI, tz_aware=True, serverSelectionTimeoutMS=3000)
     await mongo.drop_database(TEST_DB_NAME)
     database = mongo[TEST_DB_NAME]
     await ensure_indexes(database)

@@ -102,3 +102,41 @@ async def seed_event(db, **overrides) -> dict:
     doc.update(overrides)
     await db.events.insert_one(doc)
     return doc
+
+
+# ---------- booking helpers ----------
+
+@pytest_asyncio.fixture
+async def user_id(db, user_token):
+    """ObjectId of the user behind `user_token` (alice)."""
+    user = await db.users.find_one({"email": "alice@example.com"})
+    return user["_id"]
+
+
+@pytest_asyncio.fixture
+async def other_user_token(client) -> str:
+    response = await client.post(
+        "/api/auth/register",
+        json={"name": "Bob", "email": "bob@example.com", "password": "password123"},
+    )
+    return response.json()["access_token"]
+
+
+async def seed_booking(db, *, user_id, event, **overrides) -> dict:
+    """Insert a booking straight into the database for the given user and seeded event."""
+    tickets = overrides.get("tickets", 2)
+    doc = {
+        "user_id": user_id,
+        "event_id": event["_id"],
+        "event_code": event["event_code"],
+        "event_name": event["name"],
+        "venue": event["venue"],
+        "tickets": tickets,
+        "price_per_ticket": event["price"],
+        "total_price": round(event["price"] * tickets, 2),
+        "status": "confirmed",
+        "booked_at": datetime.now(timezone.utc),
+    }
+    doc.update(overrides)
+    await db.bookings.insert_one(doc)
+    return doc
